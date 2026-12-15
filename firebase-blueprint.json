@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "ReportingUnit": {
+      "title": "ReportingUnit",
+      "description": "Official Tamil Nadu police district or commissionerate reporting unit (keeps Chennai, Avadi, and Tambaram separate).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["District", "Commissionerate"] },
+        "pilotDistrictGroup": {
+          "type": "string",
+          "enum": ["Chennai", "Chengalpattu", "Tiruvallur", "Kanchipuram", "Vellore"]
+        },
+        "parentDistrictNote": { "type": "string", "maxLength": 500 },
+        "populationLakhs2023": { "type": "number" },
+        "womenPopulationLakhs2023": { "type": "number" },
+        "areaSqKm": { "type": "number" },
+        "subDivisions": { "type": "number" },
+        "policeStations": { "type": "number" },
+        "awps": { "type": "number" },
+        "commencedYearNote": { "type": "string", "maxLength": 300 },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "compendiumPage": { "type": "number" }
+      },
+      "required": ["id", "name", "type", "pilotDistrictGroup", "sourceId", "compendiumPage"]
+    },
+    "CrimeDatabaseCategory": {
+      "title": "CrimeDatabaseCategory",
+      "description": "Official SCRB crime head category with IPC/SLL classification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "classification": { "type": "string", "enum": ["IPC", "SLL", "IPC+SLL"] },
+        "sectionOrAct": { "type": "string", "maxLength": 120 },
+        "groupName": {
+          "type": "string",
+          "enum": [
+            "Aggregate Crime Totals",
+            "Crime against Women",
+            "Crime against Children",
+            "Cyber Crime",
+            "Major IPC Heads"
+          ]
+        },
+        "description": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "name", "classification", "sectionOrAct", "groupName"]
+    },
+    "CrimeDataSource": {
+      "title": "CrimeDataSource",
+      "description": "Official SCRB Tamil Nadu 2023 PDF publication metadata and tables covered.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "organization": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "year": { "type": "number" },
+        "filePath": { "type": "string", "maxLength": 300 },
+        "pageCount": { "type": "number" },
+        "tablesCovered": { "type": "array", "description": "List of official table names covered by the PDF" },
+        "verificationStatus": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "reportName", "organization", "year", "filePath", "verificationStatus"]
+    },
+    "AnnualCrimeStatistic": {
+      "title": "AnnualCrimeStatistic",
+      "description": "Single official district/commissionerate annual crime statistic row (2021–2023) with audit notes and verification status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportingUnitId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "number", "enum": [2021, 2022, 2023] },
+        "registeredCases": { "type": "number" },
+        "victims": { "type": "number" },
+        "populationLakhs": { "type": "number" },
+        "crimeRate": { "type": "number" },
+        "classification": { "type": "string", "enum": ["IPC", "SLL", "IPC+SLL"] },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reportName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "originalSourceRef": { "type": "string", "maxLength": 300 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "Verified – Source Value Checked",
+            "Pending – Requires Manual Review",
+            "Missing – Not Reported",
+            "Incorrect – Source Mismatch",
+            "Verified – Official Source",
+            "Verified – Manually Confirmed",
+            "Corrected – Pending Review",
+            "Imported – Unverified CSV"
+          ]
+        },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "auditNote": { "type": "string", "maxLength": 1000 },
+        "lastEditedAt": { "type": "string", "maxLength": 64 },
+        "correctedBy": { "type": "string", "maxLength": 120 }
+      },
+      "required": [
+        "id",
+        "reportingUnitId",
+        "categoryId",
+        "year",
+        "classification",
+        "sourceId",
+        "reportName",
+        "tableNumber",
+        "verificationStatus"
+      ]
+    }
+  },
+  "firestore": {
+    "/reporting_units/{unitId}": {
+      "schema": { "$ref": "#/entities/ReportingUnit" },
+      "description": "7 separate official Tamil Nadu police reporting units."
+    },
+    "/crime_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CrimeDatabaseCategory" },
+      "description": "16 official IPC/SLL/IPC+SLL crime categories."
+    },
+    "/crime_data_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/CrimeDataSource" },
+      "description": "2 official SCRB Tamil Nadu 2023 source PDF metadata records."
+    },
+    "/annual_crime_statistics/{statId}": {
+      "schema": { "$ref": "#/entities/AnnualCrimeStatistic" },
+      "description": "196 official annual crime statistic records (deterministic ID: unitId-categoryId-year)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SafeCity AI – Tamil Nadu",
+  "description": "AI-Powered Crime Pattern Analysis, Prediction and Women Safety Navigation System covering pilot districts Chennai, Chengalpattu, Tiruvallur, Kanchipuram, and Vellore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'sureshharshitha2005@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isNullableNumber(val) {
+      return val == null || (val is number && val >= 0);
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidReportingUnit(data) {
+      return data.keys().hasAll(['id', 'name', 'type', 'pilotDistrictGroup', 'sourceId', 'compendiumPage'])
+        && data.keys().hasOnly([
+          'id', 'name', 'type', 'pilotDistrictGroup', 'parentDistrictNote',
+          'populationLakhs2023', 'womenPopulationLakhs2023', 'areaSqKm',
+          'subDivisions', 'policeStations', 'awps', 'commencedYearNote',
+          'sourceId', 'compendiumPage'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.type in ['District', 'Commissionerate']
+        && data.pilotDistrictGroup in ['Chennai', 'Chengalpattu', 'Tiruvallur', 'Kanchipuram', 'Vellore']
+        && data.sourceId is string && data.sourceId.size() <= 80
+        && data.compendiumPage is number && data.compendiumPage >= 1
+        && isValidOptionalString(data, 'parentDistrictNote', 500)
+        && isValidOptionalString(data, 'commencedYearNote', 300)
+        && (!('populationLakhs2023' in data) || isNullableNumber(data.populationLakhs2023))
+        && (!('womenPopulationLakhs2023' in data) || isNullableNumber(data.womenPopulationLakhs2023))
+        && (!('areaSqKm' in data) || isNullableNumber(data.areaSqKm))
+        && (!('subDivisions' in data) || isNullableNumber(data.subDivisions))
+        && (!('policeStations' in data) || isNullableNumber(data.policeStations))
+        && (!('awps' in data) || isNullableNumber(data.awps));
+    }
+
+    function isValidCrimeCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'classification', 'sectionOrAct', 'groupName'])
+        && data.keys().hasOnly(['id', 'name', 'classification', 'sectionOrAct', 'groupName', 'description'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.classification in ['IPC', 'SLL', 'IPC+SLL']
+        && data.sectionOrAct is string && data.sectionOrAct.size() <= 120
+        && data.groupName in [
+          'Aggregate Crime Totals',
+          'Crime against Women',
+          'Crime against Children',
+          'Cyber Crime',
+          'Major IPC Heads'
+        ]
+        && isValidOptionalString(data, 'description', 500);
+    }
+
+    function isValidCrimeSource(data) {
+      return data.keys().hasAll(['id', 'reportName', 'organization', 'year', 'filePath', 'verificationStatus'])
+        && data.keys().hasOnly([
+          'id', 'reportName', 'organization', 'year', 'filePath',
+          'pageCount', 'tablesCovered', 'verificationStatus', 'notes'
+        ])
+        && isValidId(data.id)
+        && data.reportName is string && data.reportName.size() >= 1 && data.reportName.size() <= 200
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 200
+        && data.year is number && data.year >= 2000 && data.year <= 2100
+        && data.filePath is string && data.filePath.size() <= 300
+        && data.verificationStatus is string && data.verificationStatus.size() <= 80
+        && (!('pageCount' in data) || isNullableNumber(data.pageCount))
+        && (!('tablesCovered' in data) || (data.tablesCovered is list && data.tablesCovered.size() <= 50 && (data.tablesCovered.size() == 0 || data.tablesCovered[0] is string)))
+        && isValidOptionalString(data, 'notes', 1000);
+    }
+
+    function isValidAnnualStatistic(data) {
+      return data.keys().hasAll([
+          'id', 'reportingUnitId', 'categoryId', 'year', 'classification',
+          'sourceId', 'reportName', 'tableNumber', 'verificationStatus'
+        ])
+        && data.keys().hasOnly([
+          'id', 'reportingUnitId', 'categoryId', 'year', 'registeredCases',
+          'victims', 'populationLakhs', 'crimeRate', 'classification',
+          'sourceId', 'reportName', 'tableNumber', 'originalSourceRef',
+          'verificationStatus', 'notes', 'auditNote', 'lastEditedAt', 'correctedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.reportingUnitId)
+        && isValidId(data.categoryId)
+        && data.year in [2021, 2022, 2023]
+        && data.classification in ['IPC', 'SLL', 'IPC+SLL']
+        && data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 80
+        && data.reportName is string && data.reportName.size() >= 1 && data.reportName.size() <= 200
+        && data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 80
+        && data.verificationStatus in [
+          'Verified – Source Value Checked',
+          'Pending – Requires Manual Review',
+          'Missing – Not Reported',
+          'Incorrect – Source Mismatch',
+          'Verified – Official Source',
+          'Verified – Manually Confirmed',
+          'Corrected – Pending Review',
+          'Imported – Unverified CSV'
+        ]
+        && (!('registeredCases' in data) || isNullableNumber(data.registeredCases))
+        && (!('victims' in data) || isNullableNumber(data.victims))
+        && (!('populationLakhs' in data) || isNullableNumber(data.populationLakhs))
+        && (!('crimeRate' in data) || isNullableNumber(data.crimeRate))
+        && isValidOptionalString(data, 'originalSourceRef', 300)
+        && isValidOptionalString(data, 'notes', 1000)
+        && isValidOptionalString(data, 'auditNote', 1000)
+        && isValidOptionalString(data, 'lastEditedAt', 64)
+        && isValidOptionalString(data, 'correctedBy', 120);
+    }
+
+    // Official non-PII public crime statistics collections:
+    // Public read; verified admin write with strict schema validation.
+    match /reporting_units/{unitId} {
+      allow get: if isValidId(unitId);
+      allow list: if resource.data.pilotDistrictGroup in ['Chennai', 'Chengalpattu', 'Tiruvallur', 'Kanchipuram', 'Vellore'];
+      allow create, update: if isAdmin() && isValidId(unitId) && isValidReportingUnit(incoming());
+      allow delete: if isAdmin() && isValidId(unitId);
+    }
+
+    match /crime_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if resource.data.classification in ['IPC', 'SLL', 'IPC+SLL'];
+      allow create, update: if isAdmin() && isValidId(categoryId) && isValidCrimeCategory(incoming());
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /crime_data_sources/{sourceId} {
+      allow get: if isValidId(sourceId);
+      allow list: if resource.data.year >= 2000;
+      allow create, update: if isAdmin() && isValidId(sourceId) && isValidCrimeSource(incoming());
+      allow delete: if isAdmin() && isValidId(sourceId);
+    }
+
+    match /annual_crime_statistics/{statId} {
+      allow get: if isValidId(statId);
+      allow list: if resource.data.year in [2021, 2022, 2023];
+      allow create, update: if isAdmin() && isValidId(statId) && isValidAnnualStatistic(incoming());
+      allow delete: if isAdmin() && isValidId(statId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
